@@ -5,6 +5,7 @@ use std::mem;
 use std::sync::Mutex;
 
 mod dwarf;
+mod evaluation;
 
 use fnv::FnvHashMap as HashMap;
 use object::{self, Object, ObjectSection, ObjectSegment, ObjectSymbol, ObjectSymbolTable};
