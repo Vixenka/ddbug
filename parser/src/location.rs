@@ -40,7 +40,7 @@ pub struct Piece {
 }
 
 /// A complex location which is not simply supported by this crate.
-/// Based on gimli::read::op::Operation.
+/// Based on [`gimli::read::op::Operation`].
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum UnsupportedLocation {
     /// The object has no location, but has a known constant value.
@@ -48,6 +48,12 @@ pub enum UnsupportedLocation {
     /// The object is a pointer to a value which has no actual location,
     /// such as an implicit value or a stack value.
     ImplicitPointer,
+    /// Evaluate an expression at the entry to the current subprogram, and push it on the stack.
+    EntryValue,
+    /// This represents a parameter that was optimized out.
+    ParameterRef,
+    /// Interpret the value bytes as a constant of a given type, and push it on the stack.
+    TypedLiteral,
     /// Push the object address on the stack.
     PushObjectAddress,
     /// Read the address at the given index in `.debug_addr, relocate the address if needed,

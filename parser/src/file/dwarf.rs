@@ -3486,10 +3486,19 @@ where
             gimli::Operation::StackValue => {
                 location = Some((pop(&mut stack)?, true));
             }
-            gimli::Operation::EntryValue { .. }
-            | gimli::Operation::ParameterRef { .. }
-            | gimli::Operation::TypedLiteral { .. }
-            | gimli::Operation::PushObjectAddress => {
+            gimli::Operation::EntryValue { .. } => {
+                // Unimplemented.
+                stack.push(Location::Other(UnsupportedLocation::EntryValue));
+            }
+            gimli::Operation::ParameterRef { .. } => {
+                // Unimplemented.
+                stack.push(Location::Other(UnsupportedLocation::ParameterRef));
+            }
+            gimli::Operation::TypedLiteral { .. } => {
+                // Unimplemented.
+                stack.push(Location::Other(UnsupportedLocation::TypedLiteral));
+            }
+            gimli::Operation::PushObjectAddress => {
                 // Unimplemented.
                 stack.push(Location::Other(UnsupportedLocation::PushObjectAddress));
             }
