@@ -76,7 +76,21 @@ where
                 location = Some((pop(&mut stack)?, true));
             }
             gimli::Operation::EntryValue { expression } => {
-                dbg!(evaluate_simple(expression, encoding, addr_mask));
+                let evaluated = evaluate_simple(expression, encoding, addr_mask)?;
+                if evaluated.len() == 1
+                    && let Some(piece) = evaluated.first()
+                {
+                    add_piece(
+                        &mut pieces,
+                        piece.location,
+                        piece.location_offset,
+                        piece.is_value,
+                        piece.bit_size,
+                    );
+                } else {
+                    // Unimplemented.
+                    stack.push(Location::Other(UnsupportedLocation::EntryValue));
+                }
             }
             gimli::Operation::ParameterRef { .. } => {
                 // Unimplemented.
