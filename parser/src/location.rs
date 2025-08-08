@@ -39,6 +39,44 @@ pub struct Piece {
     pub is_value: bool,
 }
 
+/// A complex location which is not simply supported by this crate.
+/// Based on gimli::read::op::Operation.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub enum UnsupportedLocation {
+    /// The object has no location, but has a known constant value.
+    ImplicitValue,
+    /// The object is a pointer to a value which has no actual location,
+    /// such as an implicit value or a stack value.
+    ImplicitPointer,
+    /// Push the object address on the stack.
+    PushObjectAddress,
+    /// Read the address at the given index in `.debug_addr, relocate the address if needed,
+    /// and push it on the stack.
+    AddressIndex,
+    /// Read the address at the given index in `.debug_addr, and push it on the stack.
+    /// Do not relocate the address.
+    ConstantIndex,
+    /// Compute the address of a thread-local variable and push it on
+    /// the stack.
+    TLS,
+    /// Add a constant to the topmost value on the stack.
+    PlusConstant,
+    /// The value is stored in memory at an offset from an address stored in a register.
+    RegisterOffset,
+    /// Add the top two values on the stack.
+    Plus,
+    /// Subtract the top two values on the stack.
+    Minus,
+    /// Dereference the topmost value of the stack.
+    Deref,
+    /// Unsupported any unary operation.
+    Unary,
+    /// Unsupported any rest binary operation.
+    Binary,
+    /// Unsupported any of WASM related operations.
+    Wasm,
+}
+
 /// A value location.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Location {
@@ -82,7 +120,7 @@ pub enum Location {
         offset: u64,
     },
     /// The value is more complex than any of the above variants.
-    Other,
+    Other(UnsupportedLocation),
 }
 
 pub(crate) fn registers(

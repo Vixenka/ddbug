@@ -23,7 +23,7 @@ use crate::types::{
 };
 use crate::unit::Unit;
 use crate::variable::{LocalVariable, Variable, VariableOffset};
-use crate::{Address, Id, Result, Size};
+use crate::{Address, Id, Result, Size, UnsupportedLocation};
 
 pub(crate) type RelocationMap = HashMap<usize, object::Relocation>;
 
@@ -3477,11 +3477,11 @@ where
             }
             gimli::Operation::ImplicitValue { .. } => {
                 // Unimplemented.
-                location = Some((Location::Other, true));
+                location = Some((Location::Other(UnsupportedLocation::ImplicitValue), true));
             }
             gimli::Operation::ImplicitPointer { .. } => {
                 // Unimplemented.
-                location = Some((Location::Other, false));
+                location = Some((Location::Other(UnsupportedLocation::ImplicitPointer), false));
             }
             gimli::Operation::StackValue => {
                 location = Some((pop(&mut stack)?, true));
@@ -3491,7 +3491,7 @@ where
             | gimli::Operation::TypedLiteral { .. }
             | gimli::Operation::PushObjectAddress => {
                 // Unimplemented.
-                stack.push(Location::Other);
+                stack.push(Location::Other(UnsupportedLocation::PushObjectAddress));
             }
             gimli::Operation::UnsignedConstant { value } => {
                 stack.push(Location::Literal { value });
@@ -3521,17 +3521,21 @@ where
                     address: Address::new(address),
                 });
             }
-            gimli::Operation::AddressIndex { .. } | gimli::Operation::ConstantIndex { .. } => {
+            gimli::Operation::AddressIndex { .. } => {
                 // Unimplemented.
-                stack.push(Location::Other);
+                stack.push(Location::Other(UnsupportedLocation::AddressIndex));
+            }
+            gimli::Operation::ConstantIndex { .. } => {
+                // Unimplemented.
+                stack.push(Location::Other(UnsupportedLocation::ConstantIndex));
             }
             gimli::Operation::TLS => {
                 let location = match pop(&mut stack)? {
                     Location::Literal { value } => Location::TlsOffset { offset: value },
-                    Location::Other => Location::Other,
+                    Location::Other(x) => Location::Other(x),
                     location => {
                         debug!("unsupported TLS: {:?}", location);
-                        Location::Other
+                        Location::Other(UnsupportedLocation::TLS)
                     }
                 };
                 stack.push(location);
@@ -3592,10 +3596,10 @@ where
                         let offset = ((offset as u64).wrapping_add(constant) & addr_mask) as i64;
                         Location::CfaOffset { offset }
                     }
-                    Location::Other => Location::Other,
+                    Location::Other(x) => Location::Other(x),
                     location => {
                         debug!("unsupported PlusConstant: {:?}", location);
-                        Location::Other
+                        Location::Other(UnsupportedLocation::PlusConstant)
                     }
                 };
                 stack.push(location);
@@ -3604,14 +3608,14 @@ where
                 let one = pop(&mut stack)?;
                 let two = pop(&mut stack)?;
                 match (one, two) {
-                    (Location::Other, _) | (_, Location::Other) => Location::Other,
+                    (Location::Other(x), _) | (_, Location::Other(x)) => Location::Other(x),
                     (Location::RegisterOffset { .. }, Location::RegisterOffset { .. }) => {
                         // Seen in practice, but we can't handle this yet.
-                        Location::Other
+                        Location::Other(UnsupportedLocation::RegisterOffset)
                     }
                     location => {
                         debug!("unsupported Plus: {:?}", location);
-                        Location::Other
+                        Location::Other(UnsupportedLocation::Plus)
                     }
                 };
             }
@@ -3619,10 +3623,10 @@ where
                 let one = pop(&mut stack)?;
                 let two = pop(&mut stack)?;
                 match (one, two) {
-                    (Location::Other, _) | (_, Location::Other) => Location::Other,
+                    (Location::Other(x), _) | (_, Location::Other(x)) => Location::Other(x),
                     (Location::RegisterOffset { .. }, Location::RegisterOffset { .. }) => {
                         // Seen in practice, but we can't handle this yet.
-                        Location::Other
+                        Location::Other(UnsupportedLocation::RegisterOffset)
                     }
                     (Location::Literal { value }, Location::FrameOffset { offset }) => {
                         Location::FrameOffset {
@@ -3631,7 +3635,7 @@ where
                     }
                     location => {
                         debug!("unsupported Minus: {:?}", location);
-                        Location::Other
+                        Location::Other(UnsupportedLocation::Minus)
                     }
                 };
             }
@@ -3642,7 +3646,7 @@ where
             | gimli::Operation::Reinterpret { .. } => {
                 // Unimplemented unary operations.
                 pop(&mut stack)?;
-                stack.push(Location::Other);
+                stack.push(Location::Other(UnsupportedLocation::Unary));
             }
             gimli::Operation::Mul
             | gimli::Operation::Div
@@ -3662,7 +3666,7 @@ where
                 // Unimplemented binary operations.
                 pop(&mut stack)?;
                 pop(&mut stack)?;
-                stack.push(Location::Other);
+                stack.push(Location::Other(UnsupportedLocation::Binary));
             }
             gimli::Operation::Deref { space, .. } => {
                 // Unimplemented.
@@ -3670,7 +3674,7 @@ where
                 if space {
                     pop(&mut stack)?;
                 }
-                stack.push(Location::Other);
+                stack.push(Location::Other(UnsupportedLocation::Deref));
             }
             gimli::Operation::Bra { .. }
             | gimli::Operation::Skip { .. }
@@ -3684,7 +3688,7 @@ where
             | gimli::Operation::WasmGlobal { .. }
             | gimli::Operation::WasmStack { .. } => {
                 // Unimplemented.
-                location = Some((Location::Other, false));
+                location = Some((Location::Other(UnsupportedLocation::Wasm), false));
             }
         }
         if let Some((location, is_value)) = location {
