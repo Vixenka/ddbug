@@ -1,6 +1,6 @@
 use crate::{Address, Location, Piece, Result, Size, UnsupportedLocation, file::dwarf::Reader};
 
-use gimli::{Encoding, Reader as GimliReader};
+use gimli::Encoding;
 
 pub(crate) fn evaluate<'input, Endian>(
     unit: &gimli::UnitHeader<Reader<'input, Endian>>,
@@ -80,13 +80,7 @@ where
                 if evaluated.len() == 1
                     && let Some(piece) = evaluated.first()
                 {
-                    add_piece(
-                        &mut pieces,
-                        piece.location,
-                        piece.location_offset,
-                        piece.is_value,
-                        piece.bit_size,
-                    );
+                    pieces.push(*piece);
                 } else {
                     // Unimplemented.
                     stack.push(Location::Other(UnsupportedLocation::EntryValue));
